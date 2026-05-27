@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>个人记录助手</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Microsoft YaHei", sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  padding: 20px;
+}
+.container { max-width: 700px; margin: 0 auto; }
+.header {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+}
+.header h1 { font-size: 24px; color: #333; margin-bottom: 12px; text-align: center; }
+.account-box { display: flex; gap: 8px; align-items: center; }
+.account-box input {
+  flex: 1; padding: 10px 16px; border: 2px solid #e0e0e0;
+  border-radius: 8px; font-size: 15px; transition: border-color 0.3s;
+}
+.account-box input:focus { outline: none; border-color: #667eea; }
+.account-box button {
+  padding: 10px 20px; background: #667eea; color: white;
+  border: none; border-radius: 8px; font-size: 15px; cursor: pointer;
+  white-space: nowrap;
+}
+.account-box button:hover { background: #5a6fd6; }
+.greeting { margin-top: 8px; color: #888; font-size: 13px; display: none; }
+.greeting.show { display: block; }
+.tabs { display: flex; gap: 4px; margin-bottom: 16px; }
+.tab-btn {
+  flex: 1; padding: 14px; border: none; border-radius: 12px;
+  font-size: 16px; font-weight: 600; cursor: pointer;
+  background: rgba(255,255,255,0.3); color: white;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  transition: all 0.3s;
+}
+.tab-btn.active { background: white; color: #667eea; box-shadow: 0 4px 16px rgba(0,0,0,0.15); }
+.tab-btn:hover:not(.active) { background: rgba(255,255,255,0.5); }
+.card {
+  background: white; border-radius: 16px; padding: 24px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+  display: none;
+}
+.card.active { display: block; }
+.card h2 { font-size: 20px; color: #333; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 2px solid #f0f0f0; }
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; font-weight: 600; color: #555; margin-bottom: 6px; font-size: 14px; }
+.form-group input, .form-group textarea, .form-group select {
+  width: 100%; padding: 10px 14px; border: 2px solid #e0e0e0;
+  border-radius: 8px; font-size: 15px; font-family: inherit;
+  transition: border-color 0.3s;
+}
+.form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+  outline: none; border-color: #667eea;
+}
+.form-group textarea { resize: vertical; min-height: 80px; }
+.mood-selector { display: flex; gap: 10px; flex-wrap: wrap; }
+.mood-emoji {
+  font-size: 32px; padding: 8px 12px; border: 2px solid #e0e0e0;
+  border-radius: 12px; cursor: pointer; transition: all 0.2s;
+  background: white;
+}
+.mood-emoji:hover { transform: scale(1.1); }
+.mood-emoji.selected { border-color: #667eea; background: #f0f0ff; }
+.save-btn {
+  width: 100%; padding: 14px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white; border: none; border-radius: 10px; font-size: 16px;
+  font-weight: 600; cursor: pointer; margin-top: 8px;
+}
+.save-btn:hover { opacity: 0.9; }
+.history-item {
+  padding: 14px; border: 1px solid #f0f0f0; border-radius: 10px;
+  margin-bottom: 10px; display: flex; justify-content: space-between;
+  align-items: center; gap: 12px;
+}
+.history-item .date { font-weight: 600; min-width: 85px; color: #555; font-size: 13px; }
+.history-item .mood { font-size: 24px; }
+.history-item .note { flex: 1; color: #666; font-size: 14px; }
+.history-item .delete-btn {
+  padding: 6px 12px; background: #ff6b6b; color: white;
+  border: none; border-radius: 6px; cursor: pointer; font-size: 12px;
+}
+.history-item .delete-btn:hover { background: #e55; }
+.trait-card {
+  background: #f8f9ff; border-radius: 10px; padding: 14px;
+  margin-bottom: 10px; border-left: 4px solid #667eea;
+}
+.trait-card .trait-label { font-weight: 600; color: #667eea; margin-bottom: 4px; }
+.trait-card .trait-value { color: #555; font-size: 14px; }
+.empty-state { text-align: center; color: #bbb; padding: 30px; font-size: 14px; }
+.stats { display: flex; gap: 12px; margin-bottom: 16px; }
+.stat-box { flex: 1; text-align: center; padding: 12px; background: #f8f9ff; border-radius: 10px; }
+.stat-box .num { font-size: 28px; font-weight: 700; color: #667eea; }
+.stat-box .label { font-size: 12px; color: #888; margin-top: 2px; }
+@media (max-width: 500px) {
+  body { padding: 10px; }
+  .header, .card { padding: 16px; border-radius: 12px; }
+  .tab-btn { font-size: 14px; padding: 12px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>个人记录助手</h1>
+    <div class="account-box">
+      <input type="text" id="nameInput" placeholder="请输入你的名字（无需登录）" maxlength="20">
+      <button onclick="saveName()">确认</button>
+    </div>
+    <div class="greeting" id="greeting"></div>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('trait')">性格特征</button>
+    <button class="tab-btn" onclick="switchTab('checkin')">打卡记录</button>
+  </div>
+  <div class="card active" id="traitCard">
+    <h2>我的性格特征</h2>
+    <div class="form-group">
+      <label>性格类型</label>
+      <select id="traitType">
+        <option value="外向开朗">外向开朗</option>
+        <option value="内向沉稳">内向沉稳</option>
+        <option value="理性冷静">理性冷静</option>
+        <option value="感性细腻">感性细腻</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>核心优势</label>
+      <textarea id="traitStrengths" placeholder="例如：善于沟通、做事认真、有耐心..."></textarea>
+    </div>
+    <div class="form-group">
+      <label>待提升方面</label>
+      <textarea id="traitWeaknesses" placeholder="例如：有时拖延、不擅长拒绝..."></textarea>
+    </div>
+    <div class="form-group">
+      <label>个人备注</label>
+      <textarea id="traitNotes" placeholder="其他想记录的内容..."></textarea>
+    </div>
+    <button class="save-btn" onclick="saveTrait()">保存性格特征</button>
+    <div id="traitHistory" style="margin-top:20px;"></div>
+  </div>
+  <div class="card" id="checkinCard">
+    <h2>每日打卡记录</h2>
+    <div class="stats" id="stats">
+      <div class="stat-box"><div class="num" id="totalDays">0</div><div class="label">累计打卡(天)</div></div>
+      <div class="stat-box"><div class="num" id="streakDays">0</div><div class="label">连续打卡(天)</div></div>
+      <div class="stat-box"><div class="num" id="bestMood">-</div><div class="label">最常见心情</div></div>
+    </div>
+    <div class="form-group">
+      <label>日期</label>
+      <input type="date" id="checkinDate">
+    </div>
+    <div class="form-group">
+      <label>今日心情</label>
+      <div class="mood-selector" id="moodSelector">
+        <button class="mood-emoji" data-mood="超棒">😄</button>
+        <button class="mood-emoji selected" data-mood="不错">😊</button>
+        <button class="mood-emoji" data-mood="一般">😐</button>
+        <button class="mood-emoji" data-mood="不太好">😔</button>
+        <button class="mood-emoji" data-mood="很糟糕">😢</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>今日记录</label>
+      <textarea id="checkinNote" placeholder="今天发生了什么？有什么收获？"></textarea>
+    </div>
+    <button class="save-btn" onclick="saveCheckin()">保存打卡</button>
+    <div id="checkinHistory" style="margin-top:20px;"></div>
+  </div>
+</div>
+<script>
+let currentUser = localStorage.getItem('app_user') || '';
+let currentMood = '不错';
+let traitRecords = JSON.parse(localStorage.getItem('trait_records') || '[]');
+let checkinRecords = JSON.parse(localStorage.getItem('checkin_records') || '[]');
+function init() {
+  if (currentUser) {
+    document.getElementById('nameInput').value = currentUser;
+    document.getElementById('greeting').textContent = '欢迎回来，' + currentUser;
+    document.getElementById('greeting').classList.add('show');
+  }
+  document.getElementById('checkinDate').value = new Date().toISOString().split('T')[0];
+  setupMoodSelector();
+  renderTraitHistory();
+  renderCheckinHistory();
+  updateStats();
+}
+function saveName() {
+  const name = document.getElementById('nameInput').value.trim();
+  if (!name) return alert('请输入名字');
+  currentUser = name;
+  localStorage.setItem('app_user', name);
+  document.getElementById('greeting').textContent = '欢迎回来，' + name;
+  document.getElementById('greeting').classList.add('show');
+}
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', (tab === 'trait' && i === 0) || (tab === 'checkin' && i === 1));
+  });
+  document.getElementById('traitCard').classList.toggle('active', tab === 'trait');
+  document.getElementById('checkinCard').classList.toggle('active', tab === 'checkin');
+}
+function setupMoodSelector() {
+  document.querySelectorAll('.mood-emoji').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.mood-emoji').forEach(b => b.classList.remove('selected'));
+      this.classList.add('selected');
+      currentMood = this.dataset.mood;
+    });
+  });
+}
+function saveTrait() {
+  if (!currentUser) return alert('请先输入名字');
+  const record = {
+    user: currentUser,
+    type: document.getElementById('traitType').value,
+    strengths: document.getElementById('traitStrengths').value.trim(),
+    weaknesses: document.getElementById('traitWeaknesses').value.trim(),
+    notes: document.getElementById('traitNotes').value.trim(),
+    date: new Date().toISOString()
+  };
+  traitRecords.unshift(record);
+  if (traitRecords.length > 20) traitRecords = traitRecords.slice(0, 20);
+  localStorage.setItem('trait_records', JSON.stringify(traitRecords));
+  document.getElementById('traitStrengths').value = '';
+  document.getElementById('traitWeaknesses').value = '';
+  document.getElementById('traitNotes').value = '';
+  renderTraitHistory();
+}
+function renderTraitHistory() {
+  const el = document.getElementById('traitHistory');
+  if (traitRecords.length === 0) {
+    el.innerHTML = '<div class="empty-state">暂无记录，快来记录你的性格特征吧</div>';
+    return;
+  }
+  el.innerHTML = traitRecords.map((r, i) => '\n    <div class="trait-card">\n      <div class="trait-label">' + r.type + ' · ' + new Date(r.date).toLocaleDateString('zh-CN') + '</div>\n      ' + (r.strengths ? '<div class="trait-value"><strong>优势：</strong>' + escapeHtml(r.strengths) + '</div>' : '') + '\n      ' + (r.weaknesses ? '<div class="trait-value"><strong>待提升：</strong>' + escapeHtml(r.weaknesses) + '</div>' : '') + '\n      ' + (r.notes ? '<div class="trait-value"><strong>备注：</strong>' + escapeHtml(r.notes) + '</div>' : '') + '\n      <button class="delete-btn" style="margin-top:8px" onclick="deleteTrait(' + i + ')">删除</button>\n    </div>\n  ').join('');
+}
+function deleteTrait(i) { traitRecords.splice(i, 1); localStorage.setItem('trait_records', JSON.stringify(traitRecords)); renderTraitHistory(); }
+function saveCheckin() {
+  if (!currentUser) return alert('请先输入名字');
+  const record = {
+    user: currentUser,
+    date: document.getElementById('checkinDate').value,
+    mood: currentMood,
+    note: document.getElementById('checkinNote').value.trim(),
+    timestamp: Date.now()
+  };
+  const existing = checkinRecords.findIndex(r => r.date === record.date && r.user === currentUser);
+  if (existing >= 0) checkinRecords[existing] = record;
+  else checkinRecords.unshift(record);
+  checkinRecords.sort((a, b) => b.date.localeCompare(a.date));
+  localStorage.setItem('checkin_records', JSON.stringify(checkinRecords));
+  document.getElementById('checkinNote').value = '';
+  renderCheckinHistory();
+  updateStats();
+}
+function renderCheckinHistory() {
+  const el = document.getElementById('checkinHistory');
+  if (checkinRecords.length === 0) {
+    el.innerHTML = '<div class="empty-state">暂无打卡记录，开始你的第一次打卡吧</div>';
+    return;
+  }
+  const moodEmoji = { '超棒':'😄', '不错':'😊', '一般':'😐', '不太好':'😔', '很糟糕':'😢' };
+  el.innerHTML = checkinRecords.map((r, i) => '\n    <div class="history-item">\n      <span class="date">' + r.date + '</span>\n      <span class="mood">' + (moodEmoji[r.mood] || '😊') + '</span>\n      <span class="note">' + escapeHtml(r.note || '(无备注)').substring(0, 60) + '</span>\n      <button class="delete-btn" onclick="deleteCheckin(' + i + ')">删除</button>\n    </div>\n  ').join('');
+}
+function deleteCheckin(i) { checkinRecords.splice(i, 1); localStorage.setItem('checkin_records', JSON.stringify(checkinRecords)); renderCheckinHistory(); updateStats(); }
+function updateStats() {
+  document.getElementById('totalDays').textContent = checkinRecords.length;
+  const moods = checkinRecords.map(r => r.mood);
+  let streak = 0;
+  const today = new Date().toISOString().split('T')[0];
+  for (let i = 0; i < checkinRecords.length; i++) {
+    const expected = new Date(today);
+    expected.setDate(expected.getDate() - i);
+    if (checkinRecords[i].date === expected.toISOString().split('T')[0]) streak++;
+    else break;
+  }
+  document.getElementById('streakDays').textContent = streak;
+  const freq = moods.sort((a,b) => moods.filter(v=>v===a).length - moods.filter(v=>v===b).length).pop();
+  document.getElementById('bestMood').textContent = freq || '-';
+}
+function escapeHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+init();
+</script>
+</body>
+</html>
